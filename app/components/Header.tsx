@@ -13,6 +13,7 @@ export const NAV_COLLECTIONS = [
   { label: "Crispy & Craquants", to: "/collections/crispy-et-craquants" },
   { label: "Gourmandises & Fruits", to: "/collections/gourmandises-et-fruits" },
   { label: "Animaux Kawaii", to: "/collections/animaux-kawaii" },
+  { label: "Fun & Rigolos", to: "/collections/fun-et-rigolos" },
   { label: "Noël & Cadeaux", to: "/collections/noel-et-cadeaux" },
 ] as const;
 
@@ -60,11 +61,11 @@ export function Header({ shopInfo }: { shopInfo: StorefrontShop }) {
         className="max-w-page mx-auto grid h-[60px] w-full grid-cols-[1fr_auto_1fr] items-center gap-1.5 rounded-full border border-[#F5D0E0] bg-surface/94 px-2.5 shadow-[0_14px_34px_-18px_rgba(232,74,127,0.34),0_2px_10px_-2px_rgba(35,25,45,0.06)] backdrop-blur-md sm:px-3.5 lg:flex lg:h-[68px] lg:justify-between lg:px-5"
         data-header-nav-group
       >
-        <div className="flex items-center justify-self-start lg:hidden" data-hamburger-wrapper>
+        <div className="flex items-center justify-self-start xl:hidden" data-hamburger-wrapper>
           <MobileNavTrigger />
         </div>
 
-        <div className="flex min-w-0 items-center justify-self-center lg:shrink-0 lg:justify-self-start">
+        <div className="flex min-w-0 items-center justify-self-center xl:shrink-0 xl:justify-self-start">
           <Link
             to="/"
             aria-label={shopInfo.name}
@@ -91,7 +92,7 @@ export function Header({ shopInfo }: { shopInfo: StorefrontShop }) {
 
         <nav
           aria-label="Navigation principale"
-          className="mx-3 hidden flex-1 items-center justify-center gap-1 lg:flex xl:gap-1.5"
+          className="mx-2 hidden flex-1 items-center justify-center gap-0.5 xl:flex xl:gap-1"
           data-desktop-nav
         >
           {NAV_COLLECTIONS.map((item) => {
@@ -111,7 +112,7 @@ export function Header({ shopInfo }: { shopInfo: StorefrontShop }) {
                 key={item.to}
                 to={item.to}
                 aria-current={isActive ? "page" : undefined}
-                className={`font-heading squish-press focus-visible:outline-accent shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 xl:px-3.5 xl:text-sm ${itemClass}`}
+                className={`font-heading squish-press focus-visible:outline-accent shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-semibold whitespace-nowrap no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 2xl:px-3.5 2xl:text-sm ${itemClass}`}
               >
                 {item.label}
               </Link>

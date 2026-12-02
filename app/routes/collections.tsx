@@ -13,7 +13,7 @@ export function meta({ matches }: Route.MetaArgs) {
     { title: formatPageTitle("Collections", shopName) },
     {
       name: "description",
-      content: `Explorez tous les univers squishies chez ${shopName} : Mystery Dumplings, Format XXL, Crispy & Craquants, Gourmandises & Fruits, Animaux Kawaii, Noël & Cadeaux.`,
+      content: `Explorez tous les univers squishies chez ${shopName} : Mystery Dumplings, Format XXL, Crispy & Craquants, Gourmandises & Fruits, Animaux Kawaii, Fun & Rigolos, Noël & Cadeaux.`,
     },
   ];
 }

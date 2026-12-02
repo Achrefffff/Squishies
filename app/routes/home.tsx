@@ -106,6 +106,12 @@ const PILL_PALETTE = [
     halo: "border-[#0D9488]",
     sparkle: "#0D9488",
   },
+  {
+    idle: "bg-[#FFF5C2] text-[#854D0E] border-[#FDE047] hover:bg-[#FEF08A]",
+    active: "bg-[#CA8A04] text-white border-[#A16207] shadow-sm ring-2 ring-[#CA8A04]/25",
+    halo: "border-[#CA8A04]",
+    sparkle: "#CA8A04",
+  },
 ] as const;
 
 function QuickCategoryPills({
