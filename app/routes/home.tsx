@@ -7,6 +7,7 @@ import {
   COLLECTION_CARD_FRAGMENT,
   type CollectionCardData,
 } from "~/components/CollectionCard";
+import { ElasticMesh } from "~/components/ElasticMesh";
 import { HomeHero } from "~/components/HomeHero";
 import { ProductCard, PRODUCT_CARD_FRAGMENT, type ProductCardData } from "~/components/ProductCard";
 import { shopifyImageSrcSet, shopifyImageUrl } from "~/lib/image";
@@ -631,6 +632,52 @@ function PromisesStrip({ products }: { products: readonly ProductCardData[] }) {
   );
 }
 
+function SquishyLogoPlayground() {
+  return (
+    <section
+      className="max-w-page px-margin mx-auto w-full pt-1 pb-3 sm:pt-2 sm:pb-4"
+      aria-label="Logo Squishy interactif"
+    >
+      <div className="relative overflow-hidden rounded-[2rem] border border-[#FFC2DB] bg-gradient-to-br from-[#FFF4F8] via-[#FFFDF9] to-[#F3ECFF] px-3 pt-3 pb-2 shadow-[0_14px_30px_-20px_rgba(232,74,127,0.45),inset_0_2px_0_rgba(255,255,255,0.9)] sm:px-6 sm:pt-4">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-10 -left-10 size-32 rounded-full bg-[#FFAED0]/30 blur-2xl"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -bottom-10 size-36 rounded-full bg-[#C7B3FF]/25 blur-2xl"
+        />
+
+        <div className="relative z-10 flex items-center justify-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB8D4] bg-white/90 px-3 py-1 text-[11px] font-bold tracking-wide text-[#B81D58] shadow-2xs sm:text-xs">
+            <span className="inline-block size-1.5 rounded-full bg-[#E84A7F]" aria-hidden="true" />
+            Touche, presse &amp; étire le logo !
+          </span>
+        </div>
+
+        <div className="relative z-10 mx-auto h-[175px] w-full max-w-[420px] sm:h-[220px] sm:max-w-[520px]">
+          <ElasticMesh
+            src="/images/logo-squishy.webp"
+            material="balloon"
+            imageColors={true}
+            color="#E84A7F"
+            inflate={1}
+            stiffness={0.5}
+            wobble={0.7}
+            grabRadius={70}
+            stretch={0.35}
+            press={0.85}
+            shadow={0.4}
+            intro={true}
+            theme="light"
+            fallbackAlt="Logo Squishy interactif à presser"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { featuredProducts, featuredCollections } = loaderData;
   const [activeCollectionHandle, setActiveCollectionHandle] = useState<string | null>(null);
@@ -675,6 +722,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         spotlightProducts={spotlightProducts}
         totalCount={featuredProducts.length}
       />
+      <SquishyLogoPlayground />
       <QuickCategoryPills
         collections={featuredCollections}
         activeHandle={activeCollectionHandle}
