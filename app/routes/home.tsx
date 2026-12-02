@@ -649,9 +649,8 @@ function SquishyLogoPlayground() {
         />
 
         <div className="relative z-10 flex items-center justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB8D4] bg-white/90 px-3 py-1 text-[11px] font-bold tracking-wide text-[#B81D58] shadow-2xs sm:text-xs">
-            <span className="inline-block size-1.5 rounded-full bg-[#E84A7F]" aria-hidden="true" />
-            Touche, presse &amp; étire le logo !
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB8D4] bg-white/90 px-3.5 py-1 text-xs font-bold text-[#B81D58] shadow-2xs sm:text-sm">
+            Écrase-moi ! 👇
           </span>
         </div>
 
