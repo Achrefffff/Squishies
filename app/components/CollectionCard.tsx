@@ -79,7 +79,7 @@ export function CollectionCard({
   return (
     <Link
       to={`/collections/${collection.handle}`}
-      className="card group squishies-card-shadow squishies-card-hover focus-visible:outline-accent relative block overflow-hidden rounded-3xl no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+      className="bg-surface-elevated border-border/80 group squishies-card-shadow squishies-card-hover focus-visible:outline-accent relative flex h-full flex-col overflow-hidden rounded-3xl border no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
       aria-label={collection.title}
       data-testid="collection-card"
     >
@@ -100,15 +100,43 @@ export function CollectionCard({
             />
           </div>
         ) : null}
+
+        {/* Soft edge & bottom melt */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px_rgba(255,250,252,0.55)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white/90 via-white/35 to-transparent"
+        />
+
+        {/* Delicate double pastel wave */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 26"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 -bottom-px z-10 h-5 w-full sm:h-6"
+        >
+          <path
+            d="M0 9 Q85 21 165 13 T320 11 L320 26 L0 26 Z"
+            fill="#FFEAF3"
+            fillOpacity="0.92"
+          />
+          <path
+            d="M0 14 Q95 25 185 16 T320 15 L320 26 L0 26 Z"
+            fill="var(--color-surface-elevated)"
+          />
+        </svg>
       </div>
-      <div className="overlay-dark pointer-events-none absolute inset-0" />
-      <div className="text-interactive-text absolute inset-x-0 bottom-0 z-10 p-3.5 text-left sm:p-5">
-        <h3 className="font-heading text-base leading-tight font-semibold sm:text-xl">
+
+      <div className="relative z-10 flex flex-1 flex-col justify-between px-3.5 pt-1.5 pb-3.5 text-left sm:px-5 sm:pt-2 sm:pb-4">
+        <h3 className="font-heading text-on-surface group-hover:text-primary text-sm leading-tight font-semibold motion-safe:transition-colors sm:text-lg">
           {collection.title}
         </h3>
-        <p className="mt-1 inline-flex items-center gap-1 text-xs font-medium opacity-90 sm:text-sm">
+        <p className="text-on-surface-secondary mt-1 inline-flex items-center gap-1 text-xs font-semibold sm:text-sm">
           <span className="tabular-nums">{productCountText(collection, productCount)}</span>
-          <span aria-hidden="true">→</span>
+          <span aria-hidden="true" className="text-primary">→</span>
         </p>
       </div>
     </Link>

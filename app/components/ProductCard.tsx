@@ -164,13 +164,13 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
 
   return (
     <article
-      className="group bg-surface-elevated border-border/80 squishies-card-shadow squishies-card-hover flex h-full flex-col overflow-hidden rounded-3xl border p-2 sm:p-3"
+      className="group bg-surface-elevated border-border/80 squishies-card-shadow squishies-card-hover flex h-full flex-col overflow-hidden rounded-3xl border"
       aria-label={product.title}
       data-testid="product-card"
     >
       <Link
         to={`/products/${product.handle}`}
-        className="bg-surface-secondary focus-visible:outline-accent relative block aspect-square overflow-hidden rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="bg-surface-secondary focus-visible:outline-accent relative block aspect-square overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
         tabIndex={-1}
         aria-hidden="true"
       >
@@ -205,16 +205,45 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             />
           </div>
         ) : null}
+
+        {/* Soft edge & bottom melt into the pastel card surface */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 shadow-[inset_0_0_24px_rgba(255,250,252,0.55)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white/90 via-white/35 to-transparent"
+        />
+
+        {/* Delicate double pastel wave cutting the bottom edge of the image */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 26"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 -bottom-px z-10 h-5 w-full sm:h-6"
+        >
+          <path
+            d="M0 9 Q85 21 165 13 T320 11 L320 26 L0 26 Z"
+            fill="#FFEAF3"
+            fillOpacity="0.92"
+          />
+          <path
+            d="M0 14 Q95 25 185 16 T320 15 L320 26 L0 26 Z"
+            fill="var(--color-surface-elevated)"
+          />
+        </svg>
+
         {badge ? (
           <span
-            className={`${badge.className} absolute start-2 top-2 inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-tight shadow-sm`}
+            className={`${badge.className} absolute start-2.5 top-2.5 z-10 inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold tracking-tight shadow-sm`}
           >
             {badge.label}
           </span>
         ) : null}
       </Link>
 
-      <div className="flex flex-1 flex-col justify-between gap-2 px-1 pt-2.5 pb-1 text-left sm:px-1.5 sm:pt-3">
+      <div className="flex flex-1 flex-col justify-between gap-2 px-3 pt-1.5 pb-3 text-left sm:px-4 sm:pt-2 sm:pb-4">
         <div>
           <h3 className="font-heading text-on-surface line-clamp-2 text-sm leading-snug font-semibold sm:text-base">
             <Link

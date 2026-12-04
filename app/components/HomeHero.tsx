@@ -296,7 +296,7 @@ export function HomeHero({
 
                   <Link
                     to={`/products/${currentProduct.handle}`}
-                    className="block aspect-square w-full overflow-hidden focus-visible:outline-none"
+                    className="relative block aspect-square w-full overflow-hidden focus-visible:outline-none"
                     aria-label={`Voir ${currentProduct.title}`}
                   >
                     <img
@@ -316,6 +316,30 @@ export function HomeHero({
                             : ""
                       }`}
                     />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 shadow-[inset_0_0_26px_rgba(255,248,251,0.65)]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[#FFF8FB]/95 via-[#FFF8FB]/35 to-transparent"
+                    />
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 320 24"
+                      preserveAspectRatio="none"
+                      className="pointer-events-none absolute inset-x-0 -bottom-px z-10 h-4 w-full sm:h-5"
+                    >
+                      <path
+                        d="M0 9 Q85 20 165 12 T320 10 L320 24 L0 24 Z"
+                        fill="#FFE6F0"
+                        fillOpacity="0.9"
+                      />
+                      <path
+                        d="M0 13 Q95 23 185 15 T320 14 L320 24 L0 24 Z"
+                        fill="#FFF8FB"
+                      />
+                    </svg>
                   </Link>
                 </div>
               ) : null}
