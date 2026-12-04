@@ -300,6 +300,66 @@ body {
   animation: kawaii-sparkle-burst 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Kawaii Gachapon Hero machine animations & tactile 3D arcade button */
+@keyframes gacha-capsule-pop {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.86) rotate(-3deg);
+  }
+  58% {
+    opacity: 1;
+    transform: scale(1.04) rotate(1.2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes gacha-machine-shake {
+  0%,
+  100% {
+    transform: scale(0.96) translateX(0);
+  }
+  25% {
+    transform: scale(0.95) translateX(-3px) rotate(-1deg);
+  }
+  75% {
+    transform: scale(0.95) translateX(3px) rotate(1deg);
+  }
+}
+
+.gacha-pop {
+  animation: gacha-capsule-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gacha-spin-shake {
+  animation: gacha-machine-shake 140ms ease-in-out infinite;
+}
+
+.gacha-btn {
+  background: linear-gradient(135deg, #ff5d9e 0%, #e84a7f 55%, #d6356b 100%);
+  border: 1.5px solid #ff9ec4;
+  box-shadow:
+    0 5px 0 #b81d58,
+    0 10px 20px -8px rgb(232 74 127 / 0.55),
+    inset 0 2px 0 rgb(255 255 255 / 0.35);
+}
+
+.gacha-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.98);
+  box-shadow:
+    0 2px 0 #b81d58,
+    0 6px 12px -6px rgb(232 74 127 / 0.45),
+    inset 0 2px 0 rgb(255 255 255 / 0.3);
+}
+
+@media (hover: hover) {
+  .gacha-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #ff4b93 0%, #df3871 55%, #c7285d 100%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .drawer-right,
   .drawer-left,
@@ -317,7 +377,9 @@ body {
   .kawaii-card-right,
   .kawaii-pill-active,
   .kawaii-pill-halo,
-  .kawaii-sparkle {
+  .kawaii-sparkle,
+  .gacha-pop,
+  .gacha-spin-shake {
     animation: none;
   }
 }

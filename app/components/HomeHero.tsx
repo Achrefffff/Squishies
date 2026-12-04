@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 
 import type { ProductCardData } from "~/components/ProductCard";
+import { shopifyImageUrl } from "~/lib/image";
 import { formatPrice } from "~/lib/money";
 
 const SNOWFLAKES = [
@@ -11,6 +12,37 @@ const SNOWFLAKES = [
   { left: "76%", size: 4, dur: "2.9s", delay: "1.7s" },
   { left: "90%", size: 5, dur: "3.3s", delay: "0.3s" },
 ] as const;
+
+const AWNING_STRIPES = [
+  "#FF7EB3",
+  "#FFFDF9",
+  "#FFB3D4",
+  "#FFFDF9",
+  "#FF7EB3",
+  "#FFFDF9",
+  "#FFB3D4",
+  "#FFFDF9",
+  "#FF7EB3",
+  "#FFFDF9",
+  "#FFB3D4",
+  "#FFFDF9",
+] as const;
+
+function getAnimatedPreviewUrl(product: ProductCardData): string | null {
+  const gif = product.images.nodes.find((img) => img.url.toLowerCase().includes(".gif"));
+  if (gif) return gif.url;
+  return product.featuredImage?.url ?? product.images.nodes[0]?.url ?? null;
+}
+
+function getCapsuleTag(tags: readonly string[]): string {
+  const lower = tags.map((t) => t.toLowerCase());
+  if (lower.some((t) => t.includes("noël") || t.includes("avent"))) return "Édition Noël";
+  if (lower.some((t) => t === "xxl")) return "Format XXL";
+  if (lower.some((t) => t.includes("crispy") || t.includes("crackle"))) return "Craquant Crispy";
+  if (lower.some((t) => t.includes("paillet"))) return "Pailleté";
+  if (lower.some((t) => t.includes("animaux"))) return "Animal Kawaii";
+  return "Squishy Sensoriel";
+}
 
 function AdventChristmasButton({
   to,
@@ -26,8 +58,10 @@ function AdventChristmasButton({
       to={to}
       className={`advent-xmas-btn rounded-button squish-press focus-visible:outline-surface inline-flex items-center justify-center gap-2 px-5 font-bold no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${className}`}
     >
-      {/* Drifting mini snowflakes */}
-      <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-full" aria-hidden="true">
+      <span
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-full"
+        aria-hidden="true"
+      >
         {SNOWFLAKES.map((flake) => (
           <span
             key={flake.left}
@@ -45,7 +79,6 @@ function AdventChristmasButton({
         ))}
       </span>
 
-      {/* Twinkling golden Christmas star */}
       <svg
         viewBox="0 0 24 24"
         className="xmas-star relative z-10 size-4 shrink-0 text-[#FFE066]"
@@ -55,9 +88,7 @@ function AdventChristmasButton({
         <path d="M12 2l2.1 6.2L20.5 10l-6.4 1.8L12 18l-2.1-6.2L3.5 10l6.4-1.8L12 2z" />
       </svg>
 
-      <span className="relative z-10">
-        Calendrier de l&apos;Avent · {priceLabel}
-      </span>
+      <span className="relative z-10">Calendrier de l&apos;Avent · {priceLabel}</span>
 
       <svg
         viewBox="0 0 24 24"
@@ -72,97 +103,151 @@ function AdventChristmasButton({
   );
 }
 
+function KawaiiAwning() {
+  return (
+    <div
+      className="pointer-events-none relative flex h-5 w-full overflow-hidden border-b border-[#FFC2DB]/70 sm:h-6"
+      aria-hidden="true"
+    >
+      {AWNING_STRIPES.map((bg, index) => (
+        <span
+          key={index}
+          className="h-full flex-1 rounded-b-full shadow-[inset_0_-3px_0_rgba(232,74,127,0.12)]"
+          style={{ backgroundColor: bg }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function HomeHero({
+  products,
   spotlightProducts,
   totalCount,
 }: {
+  products: readonly ProductCardData[];
   spotlightProducts: readonly ProductCardData[];
   totalCount: number;
 }) {
-  const featured = spotlightProducts[0] ?? null;
+  const pool = useMemo(() => {
+    const withMedia = products.filter((p) => getAnimatedPreviewUrl(p) !== null);
+    if (withMedia.length > 0) return withMedia;
+    return spotlightProducts;
+  }, [products, spotlightProducts]);
+
   const adventProduct =
-    spotlightProducts.find((p) => p.handle.includes("calendrier")) ?? featured;
+    products.find((p) => p.handle.includes("calendrier")) ??
+    spotlightProducts.find((p) => p.handle.includes("calendrier")) ??
+    null;
+
+  // Deterministic initial index for SSR/hydration parity (prefer a non-calendar squishy first)
+  const initialIndex = useMemo(() => {
+    const idx = pool.findIndex((p) => !p.handle.includes("calendrier"));
+    return idx >= 0 ? idx : 0;
+  }, [pool]);
+
+  const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [popKey, setPopKey] = useState(0);
+  const [drawCount, setDrawCount] = useState(0);
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, []);
+
+  const currentProduct = pool[currentIndex] ?? pool[0] ?? null;
+  const previewUrl = currentProduct ? getAnimatedPreviewUrl(currentProduct) : null;
+
+  const handleDrawSquishy = () => {
+    if (pool.length <= 1 || isSpinning) return;
+
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+    let finalIndex = Math.floor(Math.random() * pool.length);
+    if (finalIndex === currentIndex) {
+      finalIndex = (currentIndex + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+    }
+
+    if (reducedMotion) {
+      setCurrentIndex(finalIndex);
+      setDrawCount((c) => c + 1);
+      setPopKey((k) => k + 1);
+      return;
+    }
+
+    setIsSpinning(true);
+    const steps = 6;
+    const stepDelay = 75;
+
+    for (let step = 0; step < steps; step++) {
+      const timerId = window.setTimeout(() => {
+        if (step < steps - 1) {
+          const randomStepIdx = Math.floor(Math.random() * pool.length);
+          setCurrentIndex(randomStepIdx);
+        } else {
+          setCurrentIndex(finalIndex);
+          setIsSpinning(false);
+          setDrawCount((c) => c + 1);
+          setPopKey((k) => k + 1);
+        }
+      }, step * stepDelay);
+      timersRef.current.push(timerId);
+    }
+  };
 
   return (
     <section
       className="max-w-page px-margin mx-auto w-full pt-3 pb-4 sm:pt-5 md:pt-6"
-      aria-labelledby="hero-heading-desktop"
+      aria-labelledby="hero-heading"
     >
-      {/* MOBILE-ONLY HERO (< md): dedicated 9:16 vertical visual showcasing all 9 squishies */}
-      <div className="md:hidden">
-        <div className="border-border/60 squishies-card-shadow relative mx-auto aspect-[9/16] max-h-[78dvh] w-full max-w-md overflow-hidden rounded-[2rem] border bg-[#FFCA08]">
-          <img
-            src="/images/hero-mobile-squishies-sm.webp"
-            srcSet="/images/hero-mobile-squishies-sm.webp 540w, /images/hero-mobile-squishies.webp 900w"
-            sizes="(max-width: 480px) 92vw, 448px"
-            alt="Présentoir ludique de toute la collection Squishies"
-            width={540}
-            height={959}
-            className="absolute inset-0 h-full w-full object-cover object-center"
-            loading="eager"
-            fetchPriority="high"
-            decoding="sync"
-          />
+      <div className="relative overflow-hidden rounded-[2rem] border-2 border-[#FFC2DB] bg-gradient-to-br from-[#FFF3F8] via-[#FFFDF9] to-[#F3ECFF] shadow-[0_18px_38px_-22px_rgba(232,74,127,0.48),inset_0_2px_0_rgba(255,255,255,0.92)]">
+        {/* Pastel Japanese candy-shop striped awning */}
+        <KawaiiAwning />
 
-          {/* Top headline sitting cleanly in the sunny yellow sky above the products */}
-          <div className="relative z-10 flex flex-col items-center px-4 pt-4 text-center">
-            <span className="bg-surface/90 text-primary inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold tracking-wide uppercase shadow-sm backdrop-blur-sm">
+        {/* Ambient pastel glows */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-12 -left-12 size-44 rounded-full bg-[#FFAED0]/30 blur-3xl"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-12 -bottom-12 size-52 rounded-full bg-[#BFA3FF]/25 blur-3xl"
+        />
+
+        <div className="relative z-10 grid items-center gap-5 px-4 pt-4 pb-5 sm:px-7 sm:py-7 md:grid-cols-[1.05fr_0.95fr] md:gap-8 lg:px-11 lg:py-9">
+          {/* Editorial & Conversion Column */}
+          <div className="flex flex-col items-center text-center md:items-start md:text-left">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB8D4] bg-white/92 px-3 py-1 text-[11px] font-bold tracking-wide text-[#B81D58] uppercase shadow-2xs sm:text-xs">
               <span className="bg-primary inline-block size-1.5 rounded-full" aria-hidden="true" />
-              Nouveautés · Édition Noël
-            </span>
-            <h1 className="font-heading text-on-surface mt-2 text-[1.6rem] leading-[1.08] font-bold tracking-tight drop-shadow-[0_1px_0_rgba(255,255,255,0.65)]">
-              Des squishies trop mignons à presser !
-            </h1>
-          </div>
-
-          {/* Bottom thumb-zone CTAs sitting cleanly over the lower yellow floor */}
-          <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-[#23192D]/55 via-[#23192D]/15 to-transparent px-4 pt-10 pb-4">
-            <div className="flex flex-col gap-2">
-              <a
-                href="#catalogue"
-                className="rounded-button button-primary squish-press focus-visible:outline-surface inline-flex h-12 w-full items-center justify-center gap-2 px-5 text-sm font-bold no-underline shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-              >
-                <span>Découvrir les squishies</span>
-                <span aria-hidden="true">↓</span>
-              </a>
-              {adventProduct ? (
-                <AdventChristmasButton
-                  to={`/products/${adventProduct.handle}`}
-                  priceLabel={formatPrice(adventProduct.priceRange.minVariantPrice)}
-                  className="h-11 w-full text-xs"
-                />
-              ) : null}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* DESKTOP & TABLET HERO (>= md): seamless sunny-yellow showcase with dedicated desktop hero visual */}
-      <div className="border-border/60 squishies-card-shadow relative hidden overflow-hidden rounded-[2rem] border bg-gradient-to-br from-[#FFD62A] via-[#FFCA08] to-[#FFC000] md:block">
-        <div className="grid items-center md:grid-cols-[0.95fr_1.25fr] lg:grid-cols-[0.88fr_1.22fr]">
-          {/* Left editorial column */}
-          <div className="relative z-10 flex flex-col items-start px-8 py-10 text-left lg:py-12 lg:ps-12 lg:pe-4">
-            <span className="bg-surface/92 text-primary inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold tracking-wide uppercase shadow-sm">
-              <span className="bg-primary inline-block size-1.5 rounded-full" aria-hidden="true" />
-              Nouveautés · Édition Noël
+              Distributeur Kawaii · <span className="tabular-nums">{totalCount}</span> modèles
             </span>
 
             <h1
-              id="hero-heading-desktop"
-              className="type-display text-on-surface mt-4 max-w-md drop-shadow-[0_1px_0_rgba(255,255,255,0.5)]"
+              id="hero-heading"
+              className="font-heading text-on-surface mt-2.5 max-w-md text-[1.65rem] leading-[1.08] font-bold tracking-tight sm:text-4xl lg:text-[2.75rem]"
             >
-              Des squishies trop mignons à presser sans modération
+              Des squishies trop mignons à presser sans modération !
             </h1>
 
-            <p className="text-on-surface/85 mt-3.5 max-w-md text-sm leading-relaxed font-medium lg:text-base">
-              Dumplings pailletés en panier vapeur, textures craquantes{" "}
-              <em>crispy</em> et calendrier de l&apos;Avent 24 surprises.
+            <p className="text-on-surface-secondary mt-2.5 hidden max-w-md text-sm leading-relaxed sm:block lg:text-base">
+              Moelleux, pailletés, craquants <em>crispy</em> ou format XXL : teste le distributeur
+              et pioche ton prochain coup de cœur sensoriel.
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            {/* Desktop CTAs (on mobile, CTAs sit cleanly right below the Gachapon machine) */}
+            <div className="mt-6 hidden flex-wrap items-center gap-3 md:flex">
               <a
                 href="#catalogue"
-                className="rounded-button button-primary squish-press focus-visible:outline-surface inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold no-underline shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                className="rounded-button button-primary squish-press focus-visible:outline-accent inline-flex h-12 items-center justify-center gap-2 px-6 text-sm font-bold no-underline shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
               >
                 <span>Découvrir les squishies</span>
                 <span aria-hidden="true">↓</span>
@@ -178,19 +263,122 @@ export function HomeHero({
             </div>
           </div>
 
-          {/* Right showcase visual seamlessly blended into the golden yellow canvas */}
-          <div className="relative h-full min-h-[380px] lg:min-h-[450px]">
-            <img
-              src="/images/hero-desktop-squishies.webp"
-              srcSet="/images/hero-desktop-squishies-sm.webp 840w, /images/hero-desktop-squishies.webp 1280w"
-              sizes="(min-width: 1024px) 58vw, (min-width: 768px) 56vw, 1px"
-              width={1280}
-              height={720}
-              alt="Vitrine complète des 9 squishies gourmands et colorés Squishies"
-              className="h-full w-full object-cover object-center [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_100%)]"
-              loading="lazy"
-              decoding="async"
-            />
+          {/* Kawaii Gachapon Capsule Machine Showcase */}
+          <div className="mx-auto w-full max-w-[340px] sm:max-w-[370px] md:max-w-[390px]">
+            <div className="relative rounded-[1.85rem] border-2 border-[#FFB8D4] bg-white/95 p-3 shadow-[0_14px_28px_-16px_rgba(232,74,127,0.42),inset_0_2px_0_rgba(255,255,255,1)] sm:p-4">
+              {/* Top machine bar with capsule counter */}
+              <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+                <div className="flex items-center gap-1.5" aria-hidden="true">
+                  <span className="size-2.5 rounded-full bg-[#FF6B9D]" />
+                  <span className="size-2.5 rounded-full bg-[#FFD166]" />
+                  <span className="size-2.5 rounded-full bg-[#6EE7B7]" />
+                </div>
+                <span className="rounded-full bg-[#FFF0F6] px-2.5 py-0.5 text-[11px] font-bold text-[#B81D58] tabular-nums">
+                  {drawCount > 0
+                    ? `Pioche #${drawCount} · Capsule ${currentIndex + 1}/${pool.length}`
+                    : `Capsule ${currentIndex + 1}/${pool.length}`}
+                </span>
+              </div>
+
+              {/* Glass display window */}
+              {currentProduct && previewUrl ? (
+                <div className="relative overflow-hidden rounded-[1.35rem] border-2 border-[#FFE0EC] bg-gradient-to-b from-[#FFF8FB] to-[#FFF2F7]">
+                  {/* Subtle glass reflection sheen */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-8 -left-8 z-20 h-28 w-44 -rotate-12 bg-gradient-to-b from-white/55 to-transparent blur-[1px]"
+                  />
+
+                  {/* Sensory tag badge */}
+                  <span className="pointer-events-none absolute top-2.5 left-2.5 z-20 rounded-full border border-white/80 bg-white/90 px-2.5 py-0.5 text-[10px] font-bold text-[#23192D] shadow-2xs backdrop-blur-xs">
+                    {getCapsuleTag(currentProduct.tags)}
+                  </span>
+
+                  <Link
+                    to={`/products/${currentProduct.handle}`}
+                    className="block aspect-square w-full overflow-hidden focus-visible:outline-none"
+                    aria-label={`Voir ${currentProduct.title}`}
+                  >
+                    <img
+                      key={`${currentProduct.id}-${popKey}`}
+                      src={shopifyImageUrl(previewUrl, { width: 540 })}
+                      alt={currentProduct.featuredImage?.altText ?? currentProduct.title}
+                      width={540}
+                      height={540}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                      className={`h-full w-full object-cover ${
+                        isSpinning
+                          ? "gacha-spin-shake scale-[0.96] opacity-90"
+                          : popKey > 0
+                            ? "gacha-pop"
+                            : ""
+                      }`}
+                    />
+                  </Link>
+                </div>
+              ) : null}
+
+              {/* Dispenser tray: picked product name, price & quick link */}
+              {currentProduct ? (
+                <div
+                  aria-live="polite"
+                  className="mt-2.5 flex items-center justify-between gap-2.5 rounded-2xl border border-[#FFE0EC] bg-[#FFF8FB] px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="font-heading text-on-surface truncate text-sm font-bold sm:text-[15px]">
+                      {currentProduct.title}
+                    </p>
+                    <p className="text-primary text-xs font-extrabold tabular-nums sm:text-sm">
+                      {formatPrice(currentProduct.priceRange.minVariantPrice)}
+                    </p>
+                  </div>
+
+                  <Link
+                    to={`/products/${currentProduct.handle}`}
+                    className="squish-press focus-visible:outline-accent inline-flex min-h-10 shrink-0 items-center justify-center rounded-full border border-[#FFB8D4] bg-white px-3.5 text-xs font-bold text-[#B81D58] no-underline shadow-2xs hover:bg-[#FFF0F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    Voir →
+                  </Link>
+                </div>
+              ) : null}
+
+              {/* Tactile Gachapon Pull Button */}
+              <button
+                type="button"
+                onClick={handleDrawSquishy}
+                disabled={isSpinning || pool.length <= 1}
+                className="gacha-btn squish-press focus-visible:outline-accent mt-2.5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full px-5 text-sm font-extrabold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait disabled:opacity-90"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`inline-block text-base ${isSpinning ? "animate-spin" : ""}`}
+                >
+                  🎲
+                </span>
+                <span>{isSpinning ? "La capsule tourne..." : "Pioche un squishy !"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Mobile-only Conversion CTAs below the Gachapon machine */}
+          <div className="flex flex-col gap-2 md:hidden">
+            <a
+              href="#catalogue"
+              className="rounded-button button-primary squish-press focus-visible:outline-accent inline-flex h-12 w-full items-center justify-center gap-2 px-5 text-sm font-bold no-underline shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <span>Voir les {totalCount} squishies</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+
+            {adventProduct ? (
+              <AdventChristmasButton
+                to={`/products/${adventProduct.handle}`}
+                priceLabel={formatPrice(adventProduct.priceRange.minVariantPrice)}
+                className="h-11 w-full text-xs"
+              />
+            ) : null}
           </div>
         </div>
       </div>
